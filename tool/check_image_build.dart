@@ -46,13 +46,13 @@
 /// Run with: `dart run tool/check_image_build.dart`
 import 'dart:io';
 
-const String dartPin = '3.13.4';
-const String flutterPin = '3.44.9';
+const String dartPin = '3.14.5';
+const String flutterPin = '3.50.1';
 
-/// The Dart SDK that Flutter 3.44.9 bundles. The Flutter flavour starts FROM
+/// The Dart SDK that Flutter 3.50.1 bundles. The Flutter flavour starts FROM
 /// the official Dart image at exactly this version, so the `dart` it exposes
 /// and the one inside the Flutter SDK are the same SDK pair.
-const String flutterDartPin = '3.12.2';
+const String flutterDartPin = '3.14.0';
 const String jasprCliPin = '0.23.5';
 const String tailwindPin = '4.3.0';
 
@@ -68,7 +68,7 @@ const String tailwindArm64Sha256 =
 const String flutterArchive =
     'stable/linux/flutter_linux_$flutterPin-stable.tar.xz';
 const String flutterArchiveSha256 =
-    'a9120fa4a01048bdef438ddc3a2d4b7389662ea98a95db86eeaf10382bc4efcb';
+    '4ad17fc8462fbcef2ba19ff4a78c0a16b7147fde1add8578e267ea62cdb92678';
 
 const String imageRepo = 'ghcr.io/dip-develop/jaspr-build-image';
 const String dartTag = 'dart-$dartPin-jaspr-$jasprCliPin-tailwind-$tailwindPin';

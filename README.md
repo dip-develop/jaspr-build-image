@@ -35,8 +35,12 @@ this repo merges. Once published:
 
 | Tag | Base | Contents | Architectures | Planned consumers |
 |---|---|---|---|---|
-| `dart-3.13.4-jaspr-0.23.5-tailwind-4.3.0` | `dart:3.13.4` | Dart SDK 3.13.4, `jaspr_cli` 0.23.5, Tailwind CSS CLI 4.3.0 | `linux/amd64`, `linux/arm64` | `dipdev-website`, `alteri-one` |
-| `flutter-3.44.9-jaspr-0.23.5-tailwind-4.3.0` | `dart:3.12.2` + Flutter 3.44.9 from the official archive | Flutter SDK 3.44.9 (ships Dart 3.12.2), `jaspr_cli` 0.23.5, Tailwind CSS CLI 4.3.0 | `linux/amd64` | `Gewerber/gewerber-website`, `EVEFrontier-Club/frontend` |
+| `dart-3.14.5-jaspr-0.23.5-tailwind-4.3.0` | `dart:3.14.5` | Dart SDK 3.14.5, `jaspr_cli` 0.23.5, Tailwind CSS CLI 4.3.0 | `linux/amd64`, `linux/arm64` | `dipdev-website`, `alteri-one` |
+| `flutter-3.50.1-jaspr-0.23.5-tailwind-4.3.0` | `dart:3.14.0` + Flutter 3.50.1 from the official archive | Flutter SDK 3.50.1 (ships Dart 3.14.0), `jaspr_cli` 0.23.5, Tailwind CSS CLI 4.3.0 | `linux/amd64` | `Gewerber/gewerber-website`, `EVEFrontier-Club/frontend` |
+
+The previous tags — `dart-3.13.4-jaspr-0.23.5-tailwind-4.3.0` and
+`flutter-3.44.9-jaspr-0.23.5-tailwind-4.3.0` — stay published and pullable; they
+are not rebuilt.
 
 **No consumer has been migrated yet.** The consumer column is planned work
 tracked in issue #2, one PR per repo: `dipdev-website` still builds from its own
@@ -44,9 +48,12 @@ tracked in issue #2, one PR per repo: `dipdev-website` still builds from its own
 depends on that migration.
 
 The two flavours cannot be merged. `build_modules` 5.x caps the Dart SDK at
-`<3.13.0`, so a Flutter-based Jaspr site cannot run Dart 3.13.4 and must stay on
-the Flutter line; a Dart-only site has no use for the Flutter SDK, which would
-add gigabytes to every build for nothing.
+`<3.13.0`, and the Flutter flavour now ships Flutter 3.50.1 with bundled Dart
+3.14.0 — above that cap — so a Flutter-based Jaspr site that still needs
+`build_modules` 5.x has to pin an older published Flutter image rather than the
+current one; that is why the previous Flutter tag stays published. A Dart-only
+site has no use for the Flutter SDK, which would add gigabytes to every build for
+nothing.
 
 They also differ in architecture. The Dart tag will be published for
 `linux/amd64` and `linux/arm64`; the Flutter tag for `linux/amd64` only, because
@@ -56,8 +63,8 @@ architecture, so the tag strings stay exactly as they are.
 ### Why the Flutter tag is amd64-only
 
 Flutter publishes no Linux archive for arm64: its Linux release manifest lists
-749 releases and not one `arm*` artifact, and `releases_linux_arm64.json`
-answers 404. An arm64 variant of this image would be an arm64 OS carrying an x64
+hundreds of Linux releases and not one `arm*` artifact, and
+`releases_linux_arm64.json` answers 404. An arm64 variant of this image would be an arm64 OS carrying an x64
 SDK whose `dart` needs `/lib64/ld-linux-x86-64.so.2`, which the arm64 base does
 not contain — a guaranteed failing `RUN`. The job will therefore publish
 `linux/amd64` alone: nothing is emulated and nothing pretends to be arm64. The
@@ -65,25 +72,25 @@ Dart tag will stay native on both architectures.
 
 ### Where the Flutter SDK comes from
 
-The Flutter flavour starts `FROM dart:3.12.2` — exactly the Dart SDK that
-Flutter 3.44.9 bundles — and then installs Flutter 3.44.9 from Google's own
-release archive, verified against a pinned sha256 (`scripts/install-flutter.sh`).
-`PATH` puts `/opt/flutter/bin` first, so `dart` and `flutter` in the image are
-the same SDK pair.
+The Flutter flavour starts `FROM dart:3.14.0` — exactly the Dart SDK that
+Flutter 3.50.1 bundles — and then installs Flutter 3.50.1 from Google's own
+release archive (`flutter_linux_3.50.1-stable.tar.xz`), verified against a pinned
+sha256 (`scripts/install-flutter.sh`). `PATH` puts `/opt/flutter/bin` first, so
+`dart` and `flutter` in the image are the same SDK pair.
 
 It is **not** built on a third-party registry image. The mirror this repo
-originally targeted, `ghcr.io/cirruslabs/flutter`, stopped at `3.44.0`:
-`manifests/3.44.9` answers `MANIFEST_UNKNOWN`, so a `FROM` there would fail at
-the first instruction. The operator's decision was provenance by digest over a
-stale tag — Google's release manifest plus a sha256 is a pin, a mirror that lags
-is not.
+originally targeted, `ghcr.io/cirruslabs/flutter`, still stops at `3.44.0`:
+`manifests/3.50.1` answers `MANIFEST_UNKNOWN` (as the `3.44.9` tag it replaced
+did), so a `FROM` there would fail at the first instruction. The operator's
+decision was provenance by digest over a stale tag — Google's release manifest
+plus a sha256 is a pin, a mirror that lags is not.
 
 ## Using it
 
 Once the package is published, a consumer builds `FROM` it:
 
 ```dockerfile
-FROM ghcr.io/dip-develop/jaspr-build-image:dart-3.13.4-jaspr-0.23.5-tailwind-4.3.0 AS build
+FROM ghcr.io/dip-develop/jaspr-build-image:dart-3.14.5-jaspr-0.23.5-tailwind-4.3.0 AS build
 ```
 
 `jaspr_cli` is already activated as `jaspr`, and `tailwindcss` is on `PATH` at
@@ -110,10 +117,12 @@ build automatically. Change all of these together, then run the check:
    needs a new `case` branch with fresh asset ids and digests for both
    architectures; editing the existing branch would ship a binary that does not
    match its own sha256.
-5. For a Flutter bump, the version table in `scripts/install-flutter.sh` — add
-   a new `case` branch with the new archive path and the sha256 from the release
-   manifest. If the bundled Dart moves, `flutterDartPin` in the `const` block and
-   the Flutter `FROM` line move with it.
+5. For a Flutter bump, the archive table in `scripts/install-flutter.sh` —
+   replace the existing `case` branch with the new archive path and the sha256
+   from the release manifest. Only one Flutter archive is ever pinned there, so
+   the old branch is replaced, not added. If the bundled Dart moves,
+   `flutterDartPin` in the `const` block and the Flutter `FROM` line move with
+   it.
 6. `.github/workflows/ci.yml`'s `sdk:` line, which must stay equal to
    `dartPin`, and `pubspec.yaml`'s `environment: sdk:` constraint, which must
    still admit the pinned Dart.
@@ -179,7 +188,7 @@ triggers on `pull_request`.
 
      ```bash
      docker buildx imagetools inspect --raw \
-       ghcr.io/dip-develop/jaspr-build-image:dart-3.13.4-jaspr-0.23.5-tailwind-4.3.0 \
+       ghcr.io/dip-develop/jaspr-build-image:dart-3.14.5-jaspr-0.23.5-tailwind-4.3.0 \
        | jq -r '.manifests[].platform | "\(.os)/\(.architecture)"'
      ```
 
@@ -191,7 +200,7 @@ triggers on `pull_request`.
      ```bash
      docker buildx imagetools inspect \
        --format '{{.Image.OS}}/{{.Image.Architecture}}' \
-       ghcr.io/dip-develop/jaspr-build-image:flutter-3.44.9-jaspr-0.23.5-tailwind-4.3.0
+       ghcr.io/dip-develop/jaspr-build-image:flutter-3.50.1-jaspr-0.23.5-tailwind-4.3.0
      ```
 
      That must print `linux/amd64`. A plain `imagetools inspect` on this tag
@@ -219,10 +228,12 @@ is to vendor the two ~119 MB binaries in this repo and `COPY` plus
 `sha256sum -c` them instead of curling. That is a deliberate owner decision
 (repo bloat), not a drive-by change — do not add vendored binaries without it.
 
-All three pinned downloads were verified against the real bytes on 2026-11-08:
-the two Tailwind binaries, and the Flutter 3.44.9 Linux archive (streamed
-through `sha256sum` and compared with the official release manifest), so the pins
-themselves are known-good; a failure at build time is the network, not the data.
+The two Tailwind 4.3.0 binaries were verified against the real bytes on
+2026-11-08 (that pin did not move with this bump), as was the Flutter 3.44.9
+archive that the Flutter flavour pinned before. The Flutter 3.50.1 digest is
+taken verbatim from `releases_linux.json` and has not been re-derived here, so
+the build's own `sha256sum -c` is its first proof against the real bytes; a
+mismatch there means the archive changed, not that the pin drifted silently.
 
 Flutter publishes **no `linux/arm64` Linux archive**; the consequence for this
 repo's tags is spelled out in [Why the Flutter tag is amd64-only](#why-the-flutter-tag-is-amd64-only).

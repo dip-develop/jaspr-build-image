@@ -7,16 +7,18 @@
 # that those copies still agree with this one.
 #
 # Why the official archive instead of a registry image: this image used to start
-# FROM `ghcr.io/cirruslabs/flutter`, but that mirror stops at 3.44.0 —
-# `manifests/3.44.9` answers MANIFEST_UNKNOWN — and this image's whole point is
-# that every input is pinned by digest. A third-party tag that lags behind is
-# not a pin; Google's release manifest plus the sha256 below is.
+# FROM `ghcr.io/cirruslabs/flutter`, but that mirror stops at 3.44.0 and cannot
+# serve a later tag at all, while this image's whole point is that every input is
+# pinned by digest. A third-party tag that lags behind is not a pin; Google's
+# release manifest plus the sha256 below is.
 #
 # The digest is the contract: a truncated or substituted tarball fails loudly
-# here instead of producing a silently different toolchain. The value comes from
+# here instead of producing a silently different toolchain. The value is taken
+# verbatim from
 # https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json
-# (the `stable` entry whose `version` matches), and was re-verified on
-# 2026-11-08 by streaming the published tarball through sha256sum.
+# — the `stable` entry whose `archive` is
+# `stable/linux/flutter_linux_3.50.1-stable.tar.xz` — and is not re-derived by
+# this repo.
 #
 # Note on architecture: Flutter publishes no linux/arm64 archive — the Linux
 # release manifest has a single, x64 entry, and `releases_linux_arm64.json` is a
@@ -31,14 +33,14 @@ set -eu
 version="${1:?usage: install-flutter.sh <version>}"
 
 # Version -> archive path inside the release bucket and its sha256. Bumping
-# Flutter means adding a case branch here AND bumping the tag comment, the
+# Flutter means replacing the case branch here AND bumping the tag comment, the
 # `# image:` line, the workflow `env:`/`tags:` copies and (if the bundled Dart
 # moves) `flutterDartPin` in tool/check_image_build.dart; the checker fails if
 # those disagree.
 case "${version}" in
-  3.44.9)
-    archive=stable/linux/flutter_linux_3.44.9-stable.tar.xz
-    sha=a9120fa4a01048bdef438ddc3a2d4b7389662ea98a95db86eeaf10382bc4efcb
+  3.50.1)
+    archive=stable/linux/flutter_linux_3.50.1-stable.tar.xz
+    sha=4ad17fc8462fbcef2ba19ff4a78c0a16b7147fde1add8578e267ea62cdb92678
     ;;
   *)
     echo "install-flutter: no pins for Flutter ${version}" >&2

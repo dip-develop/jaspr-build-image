@@ -18,7 +18,7 @@ permissions:
 env:
   JASPR_CLI_VERSION: 0.23.5
   TW_VERSION: 4.3.0
-  FLUTTER_VERSION: 3.44.9
+  FLUTTER_VERSION: 3.50.1
 
 jobs:
   dart-image:
@@ -49,7 +49,7 @@ jobs:
           build-args: |
             JASPR_CLI_VERSION=${{ env.JASPR_CLI_VERSION }}
             TW_VERSION=${{ env.TW_VERSION }}
-          tags: ghcr.io/dip-develop/jaspr-build-image:dart-3.13.4-jaspr-0.23.5-tailwind-4.3.0
+          tags: ghcr.io/dip-develop/jaspr-build-image:dart-3.14.5-jaspr-0.23.5-tailwind-4.3.0
 
   flutter-image:
     runs-on: ubuntu-latest
@@ -82,4 +82,4 @@ jobs:
             JASPR_CLI_VERSION=${{ env.JASPR_CLI_VERSION }}
             TW_VERSION=${{ env.TW_VERSION }}
             FLUTTER_VERSION=${{ env.FLUTTER_VERSION }}
-          tags: ghcr.io/dip-develop/jaspr-build-image:flutter-3.44.9-jaspr-0.23.5-tailwind-4.3.0
+          tags: ghcr.io/dip-develop/jaspr-build-image:flutter-3.50.1-jaspr-0.23.5-tailwind-4.3.0
