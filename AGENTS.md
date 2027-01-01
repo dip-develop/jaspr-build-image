@@ -34,11 +34,15 @@ dart run tool/check_image_build.dart
 
 ## The two flavours are not mergeable
 
-`build_modules` 5.x caps the Dart SDK at `<3.13.0`. Flutter-based Jaspr sites
-therefore cannot run Dart 3.13.4 and stay on the Flutter line (which ships Dart
-3.12.2); a Dart-only site does not need the Flutter SDK. Merging the flavours
-would break every Flutter consumer. Changing that needs an owner decision, not a
-refactor.
+`build_modules` 5.x caps the Dart SDK at `<3.13.0`, while the Flutter flavour now
+ships Flutter 3.50.1 with bundled Dart 3.14.0 — above that cap. A Flutter-based
+Jaspr site that still needs `build_modules` 5.x therefore has to pin an older
+published Flutter image, and the previous Flutter tag
+(`flutter-3.44.9-jaspr-0.23.5-tailwind-4.3.0`, bundled Dart 3.12.2) stays
+published and pullable for exactly that reason. Merging the flavours would also
+drop the Dart tag from multi-arch to amd64-only and put the Flutter SDK into
+every Dart-only build, which does not need it at all. Changing that needs an
+owner decision, not a refactor.
 
 They also differ in architecture: the Dart tag will be published for
 `linux/amd64,linux/arm64`, the Flutter tag for `linux/amd64` only. Flutter

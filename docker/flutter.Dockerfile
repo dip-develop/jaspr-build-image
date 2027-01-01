@@ -1,4 +1,4 @@
-# image: ghcr.io/dip-develop/jaspr-build-image:flutter-3.44.9-jaspr-0.23.5-tailwind-4.3.0
+# image: ghcr.io/dip-develop/jaspr-build-image:flutter-3.50.1-jaspr-0.23.5-tailwind-4.3.0
 #
 # Pinned Jaspr toolchain: Flutter SDK + jaspr_cli + the standalone Tailwind CSS
 # v4 CLI. Consumer sites build FROM this so their build stage never touches the
@@ -7,27 +7,27 @@
 # This image is amd64 only: Flutter publishes no linux-arm64 archive, so an
 # arm64 variant would be an arm64 OS carrying an x64 SDK that cannot execute.
 #
-# Two flavours exist for a real dependency reason: `build_modules` 5.x caps the
-# Dart SDK at <3.13.0, so Flutter-based Jaspr sites cannot run Dart 3.13.4, while
-# a Dart-only site does not need (or want) the Flutter SDK. Do not merge them.
-# This Flutter 3.44.9 line ships Dart 3.12.2, which satisfies that same ceiling.
+# Two flavours stay separate images: a Dart-only site does not need (or want)
+# the Flutter SDK, while this flavour carries Flutter 3.50.1 and its bundled
+# Dart 3.14.0. A Flutter-based Jaspr site that still needs `build_modules` 5.x
+# (which caps Dart at <3.13.0) has to pin an older published image. Do not merge.
 #
 # The Flutter SDK is installed from Google's official release archive with a
 # pinned sha256 (scripts/install-flutter.sh), on top of the official Dart image
-# at exactly the Dart version Flutter 3.44.9 bundles. It is NOT taken from a
+# at exactly the Dart version Flutter 3.50.1 bundles. It is NOT taken from a
 # third-party registry image: the `ghcr.io/cirruslabs/flutter` mirror stops at
-# 3.44.0, so `flutter:3.44.9` never existed there, and a mirror that lags is not
+# 3.44.0, so `flutter:3.50.1` never existed there, and a mirror that lags is not
 # a pin.
 #
 # Every pin is part of this tag. Bump the tag and the pins together, then run
 # `dart run tool/check_image_build.dart`.
-FROM dart:3.12.2
+FROM dart:3.14.0
 
 # Flavour-specific setup: everything above the marker may differ between the
 # two Dockerfiles; everything from the marker down must stay byte-identical.
 #
 # /opt/flutter/bin comes first so `dart` and `flutter` are the same SDK pair: the
-# Dart bundled in the Flutter SDK shadows the identical SDK the `dart:3.12.2`
+# Dart bundled in the Flutter SDK shadows the identical SDK the `dart:3.14.0`
 # base carries at /usr/lib/dart/bin.
 ENV PATH="/opt/flutter/bin:/root/.pub-cache/bin:${PATH}"
 # No usage reporting from a build.
