@@ -2,13 +2,13 @@
 
 ## What this is
 
-One package is to be published to the GitHub Container Registry:
-`ghcr.io/dip-develop/jaspr-build-image`. **It has never been built**, so an
-anonymous pull is refused with `403` and the package page answers `404`; merging
-to `main` is what publishes it (see [Operator steps](#operator-steps)). Once
-published it will hold two pinned toolchain base images that Jaspr sites build
-`FROM`: the Dart flavour is multi-arch (`linux/amd64` and `linux/arm64`), the
-Flutter flavour is `linux/amd64` only.
+One package is published to the GitHub Container Registry:
+`ghcr.io/dip-develop/jaspr-build-image`. It is public — an anonymous pull works
+and the package page answers. It holds two pinned toolchain base images that
+Jaspr sites build `FROM`: the Dart flavour is multi-arch (`linux/amd64` and
+`linux/arm64`), the Flutter flavour is `linux/amd64` only. Merging to `main` is
+what publishes the new tags when a pin changes (see
+[Operator steps](#operator-steps)).
 
 Nothing is deployed from this repository. Its only output is a toolchain image
 and nothing else — no site, no server, no host.
@@ -30,8 +30,9 @@ and the body is verified against a pinned sha256 before it is installed.
 
 ## The two tags
 
-Neither tag exists on GHCR yet — the first publish happens when the PR that adds
-this repo merges. Once published:
+Both tags are published and public: the Dart tag is the package's current
+`Latest`, the Flutter tag is its `linux/amd64` companion. A pin bump publishes a
+new pair and leaves these in place.
 
 | Tag | Base | Contents | Architectures | Planned consumers |
 |---|---|---|---|---|
@@ -55,7 +56,7 @@ current one; that is why the previous Flutter tag stays published. A Dart-only
 site has no use for the Flutter SDK, which would add gigabytes to every build for
 nothing.
 
-They also differ in architecture. The Dart tag will be published for
+They also differ in architecture. The Dart tag is published for
 `linux/amd64` and `linux/arm64`; the Flutter tag for `linux/amd64` only, because
 Flutter publishes no `linux-arm64` archive. Neither tag name encodes the
 architecture, so the tag strings stay exactly as they are.
@@ -66,9 +67,9 @@ Flutter publishes no Linux archive for arm64: its Linux release manifest lists
 hundreds of Linux releases and not one `arm*` artifact, and
 `releases_linux_arm64.json` answers 404. An arm64 variant of this image would be an arm64 OS carrying an x64
 SDK whose `dart` needs `/lib64/ld-linux-x86-64.so.2`, which the arm64 base does
-not contain — a guaranteed failing `RUN`. The job will therefore publish
+not contain — a guaranteed failing `RUN`. The job therefore publishes
 `linux/amd64` alone: nothing is emulated and nothing pretends to be arm64. The
-Dart tag will stay native on both architectures.
+Dart tag stays native on both architectures.
 
 ### Where the Flutter SDK comes from
 
@@ -87,7 +88,7 @@ plus a sha256 is a pin, a mirror that lags is not.
 
 ## Using it
 
-Once the package is published, a consumer builds `FROM` it:
+A consumer builds `FROM` it:
 
 ```dockerfile
 FROM ghcr.io/dip-develop/jaspr-build-image:dart-3.14.5-jaspr-0.23.5-tailwind-4.3.0 AS build
@@ -167,15 +168,19 @@ triggers on `pull_request`.
 
 ## Operator steps
 
+The package was first published by the merge of #5 to `main` (run
+`53124556368`); these are the steps a later pin bump repeats.
+
 1. Merge the PR. The merge itself triggers the publish: `build-image.yml` runs
    on `push: main`, filtered to `docker/**`, `scripts/**` and the workflow file.
 2. Watch the run finish on the Actions tab or with
    `gh run list --workflow build-image.yml`.
-3. Set the package visibility to **PUBLIC**: Settings → Packages →
-   `jaspr-build-image` → Change visibility. Both cross-org consumers will pull
+3. Keep the package visibility **PUBLIC**: Settings → Packages →
+   `jaspr-build-image` → Change visibility. Both cross-org consumers pull
    anonymously, so a private package breaks them.
-4. Verify each tag **anonymously**, reading the raw manifest — the two tags do
-   not have the same shape:
+4. Verify each tag **anonymously**. A bare pull of the tag must succeed
+   (`docker pull ghcr.io/dip-develop/jaspr-build-image:<tag>`), and the raw
+   manifest shows the two tags do not have the same shape:
 
    ```bash
    docker logout ghcr.io
@@ -231,9 +236,10 @@ is to vendor the two ~119 MB binaries in this repo and `COPY` plus
 The two Tailwind 4.3.0 binaries were verified against the real bytes on
 2026-11-08 (that pin did not move with this bump), as was the Flutter 3.44.9
 archive that the Flutter flavour pinned before. The Flutter 3.50.1 digest is
-taken verbatim from `releases_linux.json` and has not been re-derived here, so
-the build's own `sha256sum -c` is its first proof against the real bytes; a
-mismatch there means the archive changed, not that the pin drifted silently.
+taken verbatim from `releases_linux.json` rather than re-derived here; the
+published Flutter tag built with it, so the build's `sha256sum -c` has since
+confirmed it against the real bytes. A mismatch on a later bump means the
+archive changed, not that the pin drifted silently.
 
 Flutter publishes **no `linux/arm64` Linux archive**; the consequence for this
 repo's tags is spelled out in [Why the Flutter tag is amd64-only](#why-the-flutter-tag-is-amd64-only).
